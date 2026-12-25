@@ -2,7 +2,7 @@
 
 A Java 17 and Spring Boot REST API that moves funds between PostgreSQL accounts. The central question is what happens when two requests transfer money in opposite directions at the same time.
 
-[Interactive browser simulation](https://raw.githack.com/Carlosjunior4/banking-transactions-api/portfolio-review/docs/index.html) · [CI runs](https://github.com/Carlosjunior4/banking-transactions-api/actions/workflows/ci.yml) · [Tests](src/test/java/br/com/transacoes/transaction/TransactionServiceTest.java) · [Transfer service](src/main/java/br/com/transacoes/transaction/TransactionService.java)
+[Interactive browser simulation](https://raw.githack.com/Carlosjunior4/banking-transactions-api/main/docs/index.html) · [CI runs](https://github.com/Carlosjunior4/banking-transactions-api/actions/workflows/ci.yml) · [Tests](src/test/java/br/com/transacoes/transaction/TransactionServiceTest.java) · [Transfer service](src/main/java/br/com/transacoes/transaction/TransactionService.java)
 
 ## Concurrency model
 
