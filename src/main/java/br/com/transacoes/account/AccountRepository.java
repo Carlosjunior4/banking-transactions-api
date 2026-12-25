@@ -10,5 +10,5 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     boolean existsByDocument(String document);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Account> findById(UUID id);
+    Optional<Account> findLockedById(UUID id);
 }

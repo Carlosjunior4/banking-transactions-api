@@ -24,7 +24,7 @@ public class AccountController {
     @GetMapping("/{id}")
     public AccountResponse find(@PathVariable UUID id) { return AccountResponse.from(service.find(id)); }
 
-    public record CreateAccountRequest(@NotBlank String ownerName,
+    public record CreateAccountRequest(@NotBlank @jakarta.validation.constraints.Size(max = 120) String ownerName,
                                        @NotBlank @Pattern(regexp = "\\d{11}|\\d{14}") String document) { }
     public record AccountResponse(UUID id, String ownerName, String document, BigDecimal balance, OffsetDateTime createdAt) {
         static AccountResponse from(Account account) { return new AccountResponse(account.getId(), account.getOwnerName(), account.getDocument(), account.getBalance(), account.getCreatedAt()); }

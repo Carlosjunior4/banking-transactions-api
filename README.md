@@ -1,27 +1,49 @@
-# API de Transacoes Bancarias
+# Banking Transactions API
 
-API RESTful em Spring Boot 3, PostgreSQL e Flyway para simular contas, depositos, transferencias e historico financeiro.
+A Java 17 and Spring Boot REST API that moves funds between PostgreSQL accounts. The central question is what happens when two requests transfer money in opposite directions at the same time.
 
-## Executar
+[Interactive browser simulation](https://raw.githack.com/Carlosjunior4/banking-transactions-api/portfolio-review/docs/index.html) · [CI runs](https://github.com/Carlosjunior4/banking-transactions-api/actions/workflows/ci.yml) · [Tests](src/test/java/br/com/transacoes/transaction/TransactionServiceTest.java) · [Transfer service](src/main/java/br/com/transacoes/transaction/TransactionService.java)
 
-1. Suba o banco:
-   ```bash
-   docker compose up -d postgres
-   ```
-2. Execute a API:
-   ```bash
-   mvn spring-boot:run
-   ```
-   No Windows, instale o Maven 3.9+ e execute o mesmo comando no PowerShell.
+## Concurrency model
 
-A API fica em `http://localhost:8080`.
+Both requests lock the lower UUID first, regardless of payment direction. This avoids circular lock acquisition for that pair. The service checks available funds under lock and writes the debit, credit and history entry in one transaction. Read-only account lookups use ordinary queries.
 
-## Endpoints
+```mermaid
+flowchart LR
+  A[Validate amount and account IDs] --> B[Lock both rows in UUID order]
+  B --> C{Enough funds?}
+  C -->|Yes| D[Debit and credit]
+  D --> E[Save history and commit]
+  C -->|No| F[Reject and roll back]
+```
 
-- `POST /api/accounts` abre uma conta com `ownerName` e `document`.
-- `GET /api/accounts/{id}` consulta saldo e dados da conta.
-- `POST /api/accounts/{id}/deposits` registra deposito com `amount`.
-- `POST /api/transfers` transfere com `sourceAccountId`, `destinationAccountId` e `amount`.
-- `GET /api/accounts/{id}/transactions` consulta o historico.
+## Local walkthrough
 
-Transferencias usam transacao ACID, lock pessimista nas contas e validacao de saldo antes da persistencia do movimento.
+Start with an empty development database. Use Docker Compose, JDK 17, Maven 3.9+, curl and jq. Flyway applies migrations at startup.
+
+```bash
+docker compose up -d --wait
+mvn spring-boot:run
+```
+
+In another Bash terminal run the following example with synthetic documents.
+
+```bash
+api=http://localhost:8080/api
+post() { curl -fsS "$api/$1" -H 'Content-Type: application/json' -d "$2"; }
+a=$(post accounts '{"ownerName":"Ada","document":"11111111111"}' | jq -r .id)
+b=$(post accounts '{"ownerName":"Grace","document":"22222222222"}' | jq -r .id)
+post "accounts/$a/deposits" '{"amount":100.00}'
+post transfers "{\"sourceAccountId\":\"$a\",\"destinationAccountId\":\"$b\",\"amount\":35.25}"
+curl -s "$api/accounts/$a"
+curl -s "$api/accounts/$b"
+curl -s "$api/accounts/$a/transactions"
+```
+
+Expect balances of 64.75 and 35.25. The sender has two history entries. Try another transfer of 100 to verify that rejection leaves both balances intact. Documents are unique and must contain 11 or 14 digits.
+
+## Verification
+
+Run `mvn -Dtest=TransactionServiceTest test` for isolated service tests. Run `mvn verify` against a disposable PostgreSQL database for the full suite. The integration test commits synthetic accounts to exercise independent read transactions. Override `DATABASE_URL`, `DATABASE_USERNAME` and `DATABASE_PASSWORD` to select the database.
+
+This educational API has no access control. Use synthetic data and keep it on a development machine.
