@@ -49,7 +49,7 @@ public class TransactionService {
         return transactions.findBySourceAccountIdOrDestinationAccountIdOrderByCreatedAtDesc(accountId, accountId);
     }
 
-    private Account lockedAccount(UUID id) { return accounts.findById(id).orElseThrow(() -> new NotFoundException("Conta nao encontrada")); }
+    private Account lockedAccount(UUID id) { return accounts.findLockedById(id).orElseThrow(() -> new NotFoundException("Conta nao encontrada")); }
     private void lockedAccountRead(UUID id) { if (!accounts.existsById(id)) throw new NotFoundException("Conta nao encontrada"); }
     private void validateAmount(BigDecimal amount) { if (amount == null || amount.signum() <= 0 || amount.scale() > 2) throw new IllegalArgumentException("O valor deve ser positivo e ter no maximo duas casas decimais"); }
 }
