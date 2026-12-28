@@ -36,8 +36,29 @@ public class Account {
         this.createdAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
-    public void credit(BigDecimal amount) { balance = balance.add(amount); }
-    public void debit(BigDecimal amount) { balance = balance.subtract(amount); }
+    private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999999999999.99");
+
+    public static void validateAmount(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0 || amount.scale() > 2 || amount.compareTo(MAX_BALANCE) > 0) {
+            throw new IllegalArgumentException("Informe um valor positivo com até 17 dígitos inteiros e duas casas decimais");
+        }
+    }
+
+    public void credit(BigDecimal amount) {
+        validateAmount(amount);
+        BigDecimal next = balance.add(amount);
+        if (next.compareTo(MAX_BALANCE) > 0) {
+            throw new IllegalArgumentException("O saldo ultrapassaria o limite da conta");
+        }
+        balance = next;
+    }
+
+    public void debit(BigDecimal amount) {
+        validateAmount(amount);
+        if (balance.compareTo(amount) < 0) throw new IllegalArgumentException("Saldo insuficiente");
+        balance = balance.subtract(amount);
+    }
+
     public UUID getId() { return id; }
     public String getOwnerName() { return ownerName; }
     public String getDocument() { return document; }
