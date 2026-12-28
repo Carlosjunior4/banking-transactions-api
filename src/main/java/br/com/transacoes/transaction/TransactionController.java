@@ -34,6 +34,16 @@ public class TransactionController {
         return service.history(accountId).stream().map(TransactionResponse::from).toList();
     }
 
+    @GetMapping("/accounts/{accountId}/statement")
+    public Statement statement(@PathVariable UUID accountId,
+                               @RequestParam(defaultValue = "0") int page,
+                               @RequestParam(defaultValue = "20") int size) {
+        var entries = service.statement(accountId, page, size).map(TransactionResponse::from);
+        return new Statement(entries.getContent(), page, size, entries.hasNext());
+    }
+
+    public record Statement(List<TransactionResponse> entries, int page, int size, boolean hasNext) { }
+
     public record AmountRequest(@NotNull @DecimalMin("0.01") @Digits(integer = 17, fraction = 2) BigDecimal amount) { }
     public record TransferRequest(@NotNull UUID sourceAccountId, @NotNull UUID destinationAccountId,
                                   @NotNull @DecimalMin("0.01") @Digits(integer = 17, fraction = 2) BigDecimal amount) { }

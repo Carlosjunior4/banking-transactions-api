@@ -24,5 +24,11 @@ class TransacoesApplicationTests {
         assertEquals(0, accounts.find(to.getId()).getBalance().compareTo(BigDecimal.ONE));
         assertEquals(2, transfers.history(from.getId()).size());
         assertEquals(1, transfers.history(to.getId()).size());
+        var first = transfers.statement(from.getId(), 0, 1);
+        var second = transfers.statement(from.getId(), 1, 1);
+        assertTrue(first.hasNext());
+        assertFalse(second.hasNext());
+        assertNotEquals(first.getContent().get(0).getId(), second.getContent().get(0).getId());
+        assertTrue(transfers.statement(from.getId(), 2, 1).isEmpty());
     }
 }

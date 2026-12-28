@@ -15,6 +15,28 @@ class TransactionServiceTest {
     private final Account a = new Account("Ada", "11111111111");
     private final Account b = new Account("Grace", "22222222222");
 
+    @Test
+    void rejectsOverflowWithoutMovingMoney() {
+        register(a);
+        register(b);
+        a.credit(BigDecimal.ONE);
+        var ceiling = new BigDecimal("99999999999999999.99");
+        b.credit(ceiling);
+        assertThrows(IllegalArgumentException.class, () -> service.transfer(a.getId(), b.getId(), BigDecimal.ONE));
+        assertEquals(0, a.getBalance().compareTo(BigDecimal.ONE));
+        assertEquals(ceiling, b.getBalance());
+        verifyNoInteractions(history);
+    }
+
+    @Test
+    void invalidPagesAndOversizedDepositsNeverReachTheDatabase() {
+        assertThrows(IllegalArgumentException.class, () -> service.statement(a.getId(), -1, 20));
+        assertThrows(IllegalArgumentException.class, () -> service.statement(a.getId(), 0, 101));
+        assertThrows(IllegalArgumentException.class, () -> service.statement(a.getId(), Integer.MAX_VALUE, 2));
+        assertThrows(IllegalArgumentException.class, () -> service.deposit(a.getId(), new BigDecimal("1E17")));
+        verifyNoInteractions(accounts, history);
+    }
+
     private void register(Account account) {
         when(accounts.findLockedById(account.getId())).thenReturn(Optional.of(account));
     }

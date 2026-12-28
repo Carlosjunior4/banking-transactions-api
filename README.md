@@ -42,6 +42,20 @@ curl -s "$api/accounts/$a/transactions"
 
 Expect balances of 64.75 and 35.25. The sender has two history entries. Try another transfer of 100 to verify that rejection leaves both balances intact. Documents are unique and must contain 11 or 14 digits.
 
+## Reading a statement
+
+For a long history, request one page at a time. The original transactions URL
+still returns a list. The statement includes both sides of a transfer and uses
+the transaction ID to break ties when timestamps match.
+
+```bash
+curl -fsS "$api/accounts/$a/statement?page=0&size=1" | jq '{entries,hasNext}'
+```
+
+After the walkthrough the sender has another page. The receiver does not.
+Pages start at zero and default to 20 rows (maximum 100). A new posting can
+shift later pages, so refresh from page zero after a deposit or transfer.
+
 ## Verification
 
 Run `mvn -Dtest=TransactionServiceTest test` for isolated service tests. Run `mvn verify` against a disposable PostgreSQL database for the full suite. The integration test commits synthetic accounts to exercise independent read transactions. Override `DATABASE_URL`, `DATABASE_USERNAME` and `DATABASE_PASSWORD` to select the database.
