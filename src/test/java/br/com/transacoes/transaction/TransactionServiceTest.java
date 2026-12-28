@@ -20,6 +20,21 @@ class TransactionServiceTest {
     }
 
     @Test
+    void transferAllowsExactBalanceAndRecordsItOnce() {
+        register(a);
+        register(b);
+        BigDecimal amount = new BigDecimal("10.25");
+        a.credit(amount);
+        b.credit(BigDecimal.ONE);
+
+        service.transfer(a.getId(), b.getId(), amount);
+
+        assertEquals(0, a.getBalance().signum());
+        assertEquals(0, b.getBalance().compareTo(new BigDecimal("11.25")));
+        verify(history).save(any(BankTransaction.class));
+    }
+
+    @Test
     void locksInUuidOrderEvenWhenSourceSortsLast() {
         register(a);
         register(b);
